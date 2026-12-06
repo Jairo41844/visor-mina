@@ -221,7 +221,7 @@ button.sm{padding:7px 11px;font-size:14px;border-radius:10px}
 #ipill{bottom:calc(env(safe-area-inset-bottom) + 112px)}
 @media(max-width:430px){.cmode button{padding:7px 7px;font-size:12.5px}#clipv{min-width:0;display:none}.clipbox[data-mode=none] #clipv{display:inline}}
 .seethru{display:flex;gap:8px;margin:2px 0 8px}
-.seethru button{flex:1;padding:11px;font-size:15px;font-weight:650}
+.seethru button{flex:1;padding:11px 6px;font-size:14px;font-weight:650;white-space:nowrap}
 .seethru button.on{background:#22313a;border-color:#4dabf7;color:#cfe8ff}
 </style>
 </head>
@@ -243,7 +243,7 @@ button.sm{padding:7px 11px;font-size:14px;border-radius:10px}
         <li>En mina, abrí el paquete: rotá con un dedo, zoom y desplazamiento con dos, tocá un elemento para ver su ficha.</li>
       </ol>
     </div>
-    <span class="net" id="net"></span> <span class="net">versión 6</span>
+    <span class="net" id="net"></span> <span class="net">versión 7</span>
   </div>
 </section>
 
@@ -5354,27 +5354,52 @@ ${gen.length ? `<h2>Notas generales</h2><div class="o" style="--c:#9aa4ad">${blo
 })();
 </script>
 <script>
-/* ===== Visor Mina · "Ver a través" desde la ficha de un sólido ===== */
+/* ===== Visor Mina · Ficha: Opaco / Transparente / Ocultar  +  protección de gestos táctiles ===== */
 (() => {
   const V = () => window.__visor, OP = 0.35;
+  function toast(m, t = 2600) { const e = document.querySelector('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.remove('on'), t) }
+  const row = layer => [...document.querySelectorAll('#layers .lrow')].find(r => r.querySelector('.ln')?.textContent === layer.nombre);
   function setOp(layer, d) {
     layer.opacidad = d;
     const g = V().layers[layer.id]; if (!g) return;
     g.traverse(u => { if (u.isMesh) { u.material.opacity = d < .85 ? d : 1; u.material.transparent = d < .85; u.material.depthWrite = d >= .85; u.material.needsUpdate = true } });
-    // mantener sincronizada la barrita de Capas
-    document.querySelectorAll('#layers .lrow').forEach(r => { if (r.querySelector('.ln')?.textContent === layer.nombre) { const sl = r.querySelector('input.op'); if (sl) sl.value = d } });
+    const sl = row(layer)?.querySelector('input.op'); if (sl) sl.value = d;
+    V().redraw();
+  }
+  function setVis(layer, on) {
+    layer.visible = on; const g = V().layers[layer.id]; if (g) g.visible = on;
+    const cb = row(layer)?.querySelector('input[type=checkbox]'); if (cb) cb.checked = on;
     V().redraw();
   }
   window.__seeThru = layer => {
     if (!layer || layer.tipo !== 'solido') return;
     if (layer._op0 == null) layer._op0 = layer.opacidad ?? 1;
     const box = document.createElement('div'); box.className = 'seethru';
-    const b = document.createElement('button');
-    const paint = () => { const thru = (layer.opacidad ?? 1) < .85; b.className = thru ? 'on' : ''; b.textContent = thru ? '◼ Volver a opaco' : '👁 Ver a través' };
-    b.onclick = () => { const thru = (layer.opacidad ?? 1) < .85; setOp(layer, thru ? Math.max(layer._op0 >= .85 ? layer._op0 : 1, .85) : OP); paint() };
-    paint(); box.append(b);
-    const sb = document.querySelector('#sheet-b'); sb.prepend(box);
+    box.innerHTML = '<button data-v="op">◼ Opaco</button><button data-v="tr">👁 Transparente</button><button data-v="no">🚫 Ocultar</button>';
+    const paint = () => { const thru = (layer.opacidad ?? 1) < .85; box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (thru ? 'tr' : 'op'))) };
+    box.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.v === 'op') setOp(layer, Math.max(layer._op0 >= .85 ? layer._op0 : 1, .85));
+      else if (b.dataset.v === 'tr') setOp(layer, OP);
+      else { setVis(layer, false); document.querySelector('#sheet-x').click(); toast(`Oculto: ${layer.nombre}. Para volver a verlo: ☰ Capas`, 3200); return }
+      paint();
+    };
+    paint(); document.querySelector('#sheet-b').prepend(box);
   };
+
+  /* Gestos: si el control de cámara quedó con un dedo "fantasma" registrado
+     (pasa en iOS/Android al tocar paneles o cambiar capas), un dedo hacía zoom
+     y dos dedos no hacían nada. Al empezar cada gesto nuevo se limpia ese estado. */
+  function resetPointers() {
+    const c = V() && V().controls; if (!c || !c._pointers || !c._pointers.length) return;
+    c._pointers.length = 0; c._pointerPositions = {}; c.state = -1;
+  }
+  const cv = document.querySelector('#c');
+  document.querySelector('#viewer').addEventListener('pointerdown', e => { if (e.target === cv && e.isPrimary) resetPointers() }, true);
+  document.addEventListener('touchend', e => { if (!e.touches.length) setTimeout(() => { const c = V()?.controls; if (c && c._pointers.length && !document.querySelector('#c:active')) resetPointers() }, 60) }, true);
+  document.addEventListener('touchcancel', e => { if (!e.touches.length) resetPointers() }, true);
+  window.addEventListener('blur', resetPointers);
+  document.addEventListener('visibilitychange', resetPointers);
 })();
 </script>
 </body>
