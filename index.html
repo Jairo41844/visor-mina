@@ -243,7 +243,7 @@ button.sm{padding:7px 11px;font-size:14px;border-radius:10px}
         <li>En mina, abrí el paquete: rotá con un dedo, zoom y desplazamiento con dos, tocá un elemento para ver su ficha.</li>
       </ol>
     </div>
-    <span class="net" id="net"></span> <span class="net">versión 7</span>
+    <span class="net" id="net"></span> <span class="net">versión 8</span>
   </div>
 </section>
 
@@ -5328,12 +5328,12 @@ ${gen.length ? `<h2>Notas generales</h2><div class="o" style="--c:#9aa4ad">${blo
         if (what === 'cut') {
           S.pt = [r.point.x, r.point.y, r.point.z]; setPivot(r.point, false);
           const o = org(), txt = `E ${nf(S.pt[0] + o[0])} · N ${nf(S.pt[1] + o[1])} · cota ${nf(S.pt[2] + o[2])}`;
-          if (S.mode === 'none') { ui(); toast(`📍 Punto: ${txt}. Ahora elegí Planta, ⟂ N-S o ⟂ E-O`, 4000) }
-          else { S.v = Math.round(S.pt[K[S.mode]] * 10) / 10; apply(); look(); toast(`Corte por ${txt} · ${wLabel()}`, 3000) }
+          if (S.mode === 'none') { ui(); $('#toast').classList.remove('on') }
+          else { S.v = Math.round(S.pt[K[S.mode]] * 10) / 10; apply(); look(); $('#toast').classList.remove('on') }
         } else setPivot(r.point);
         ui(); return true;
       }
-      if (dbl && r) { setPivot(r.point); return false }     // doble toque: centra el giro (y abre la ficha igual)
+      if (dbl && r) { setPivot(r.point, false); return false }     // doble toque: centra el giro (y abre la ficha igual)
       return false;
     }
   };
@@ -5373,6 +5373,7 @@ ${gen.length ? `<h2>Notas generales</h2><div class="o" style="--c:#9aa4ad">${blo
   }
   window.__seeThru = layer => {
     if (!layer || layer.tipo !== 'solido') return;
+    document.querySelectorAll('#sheet-b .kv').forEach(r => { const k = r.querySelector('span')?.textContent || ''; if (/^Coordenadas|^Superficie|^Triángulos/.test(k)) r.remove() });
     if (layer._op0 == null) layer._op0 = layer.opacidad ?? 1;
     const box = document.createElement('div'); box.className = 'seethru';
     box.innerHTML = '<button data-v="op">◼ Opaco</button><button data-v="tr">👁 Transparente</button><button data-v="no">🚫 Ocultar</button>';
