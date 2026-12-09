@@ -1,6 +1,6 @@
 // Visor Mina: guarda la app en el teléfono para usarla sin conexión.
 // Al publicar una versión nueva de index.html, cambiá el número de VERSION.
-const VERSION = 'visor-mina-v9';
+const VERSION = 'visor-mina-v10';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 // Al instalar: descargar SIEMPRE del servidor (sin usar la caché del navegador)
